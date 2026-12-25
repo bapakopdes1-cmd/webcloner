@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Get a source — WebCloner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="logo-box"><span class="logo-ico">&lt;&gt;</span></div>
+    <div class="logo-text">
+      <h1>Get a source</h1>
+      <p>URL → full source extractor</p>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="pill">HTML + CSS + JavaScript</div>
+    <h2 class="hero-title">Paste a URL. Get all the code.</h2>
+    <p class="hero-sub">Masukkan alamat website, ambil HTML, CSS, dan JavaScript yang dilayani ke browser.</p>
+  </section>
+
+  <section class="input-card">
+    <div class="input-wrap">
+      <span class="input-ico">⌕</span>
+      <input id="url" type="text" placeholder="example.com atau https://..." autocomplete="off">
+    </div>
+    <button id="btn" class="btn-generate">Generate</button>
+  </section>
+
+  <!-- LOADING -->
+  <section class="loading-box hidden" id="loading-box">
+    <div class="spinner"></div>
+    <div class="loading-title" id="loading-text">Mengambil kode...</div>
+    <div class="loading-sub">membuka halaman, menangkap HTML / JS / CSS / API</div>
+  </section>
+
+  <!-- RESULT -->
+  <section class="result-area" id="result-area">
+    <div class="empty-state" id="empty-state">
+      <div class="empty-title">Belum ada kode yang diekstrak</div>
+      <div class="empty-sub">Tempel URL di atas lalu tekan Generate.</div>
+    </div>
+
+    <div class="result-content hidden" id="result-content">
+      <div class="result-status" id="status"></div>
+
+      <div class="summary-card" id="summary">
+        <div class="summary-body" id="summary-body"></div>
+        <div class="download-row">
+          <a id="dl" class="btn-download" href="#">
+            <span class="dl-ico">⬇</span>
+            <span>Download kode lengkap (.zip)</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="section-block">
+        <h3 class="block-title">API calls tertangkap</h3>
+        <div id="api-list" class="api-list"></div>
+      </div>
+
+      <div class="section-block">
+        <h3 class="block-title">Manifest</h3>
+        <pre id="manifest" class="manifest"></pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="history">
+    <div class="history-head">
+      <h3>History</h3>
+      <span class="history-count" id="history-count">0</span>
+    </div>
+    <div id="history-list" class="history-list"></div>
+  </section>
+
+</div>
+<script src="/static/app.js"></script>
+</body>
+</html>
