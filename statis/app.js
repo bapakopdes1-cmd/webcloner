@@ -1,0 +1,148 @@
+const $ = (id) => document.getElementById(id);
+
+function fmtBytes(n) {
+  if (n === null || n === undefined) return '0 KB';
+  if (n < 1024) return `${n} B`;
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+  return `${(n / 1024 / 1024).toFixed(2)} MB`;
+}
+function fmtTime(ts) {
+  if (!ts) return '—';
+  const d = new Date(ts * 1000);
+  const diff = (Date.now() - d) / 1000;
+  if (diff < 60) return 'baru saja';
+  if (diff < 3600) return `${Math.floor(diff / 60)} menit lalu`;
+  if (diff < 86400) return `${Math.floor(diff / 3600)} jam lalu`;
+  return d.toLocaleDateString('id-ID');
+}
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+}
+
+$('btn').addEventListener('click', async () => {
+  let url = $('url').value.trim();
+  if (!url) return;
+  if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+
+  const btn = $('btn');
+  btn.disabled = true;
+  btn.textContent = 'Mengambil kode...';
+
+  // sembunyikan empty state + hasil lama, tampilkan loading
+  $('empty-state').classList.add('hidden');
+  $('result-content').classList.add('hidden');
+  $('loading-box').classList.remove('hidden');
+  $('loading-text').textContent = 'Mengambil kode...';
+
+  $('summary-body').innerHTML = '';
+  $('api-list').innerHTML = '';
+  $('manifest').textContent = '';
+
+  try {
+    const r = await fetch('/api/clone', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url, wait_ms: 4000 }),
+    });
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.detail || 'gagal');
+
+    const m = data.manifest;
+
+    // loading selesai → sembunyikan loading, tampilkan hasil
+    $('loading-box').classList.add('hidden');
+    $('result-content').classList.remove('hidden');
+
+    $('status').textContent = `✓ selesai — ${fmtBytes(data.zip_size)} ZIP siap diunduh`;
+    $('status').classList.remove('error');
+
+    $('summary-body').innerHTML = `
+      <div><span class="k">halaman</span><br><span class="v">${m.pages.length}</span></div>
+      <div><span class="k">resource</span><br><span class="v">${m.resources.length}</span></div>
+      <div><span class="k">API call</span><br><span class="v">${m.api_calls.length}</span></div>
+      <div><span class="k">total</span><br><span class="v">${fmtBytes(m.total_bytes)}</span></div>
+    `;
+    $('dl').href = data.download_url;
+
+    const apiList = $('api-list');
+    if (m.api_calls.length) {
+      for (const a of m.api_calls) {
+        const div = document.createElement('div');
+        div.className = 'api-item';
+        div.innerHTML = `<span class="m">${a.method}</span>
+          <span class="u">${escapeHtml(a.url)}</span>
+          <span class="s">${a.status ?? '—'}</span>`;
+        apiList.appendChild(div);
+      }
+    } else {
+      apiList.innerHTML = '<div class="history-empty">tidak ada API call tertangkap</div>';
+    }
+
+    $('manifest').textContent = JSON.stringify(m, null, 2).slice(0, 40000);
+
+    loadHistory();
+  } catch (e) {
+    $('loading-box').classList.add('hidden');
+    $('result-content').classList.remove('hidden');
+    $('status').textContent = 'error: ' + e.message;
+    $('status').classList.add('error');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Generate';
+  }
+});
+
+async function loadHistory() {
+  try {
+    const r = await fetch('/api/history?limit=20');
+    const d = await r.json();
+    const list = $('history-list');
+    $('history-count').textContent = d.count;
+
+    if (!d.history.length) {
+      list.innerHTML = '<div class="history-empty">belum ada riwayat</div>';
+      return;
+    }
+
+    list.innerHTML = '';
+    for (const h of d.history) {
+      const item = document.createElement('div');
+      item.className = 'history-item';
+      item.innerHTML = `
+        <div class="h-dot"></div>
+        <div class="h-main">
+          <div class="h-url">${escapeHtml(h.target)}</div>
+          <div class="h-meta">${fmtTime(h.time)} · ${fmtBytes(h.bytes)}</div>
+        </div>
+        <div class="h-actions">
+          <a class="h-btn dl" href="${h.download_url}" title="unduh ZIP">⬇</a>
+          <button class="h-btn del" title="hapus" data-id="${h.job_id}">✕</button>
+        </div>
+      `;
+      item.querySelector('.h-url').addEventListener('click', () => {
+        $('url').value = h.target;
+        $('url').focus();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+      item.querySelector('.del').addEventListener('click', async (ev) => {
+        ev.stopPropagation();
+        const id = ev.currentTarget.dataset.id;
+        if (!confirm('hapus job ini?')) return;
+        try {
+          await fetch('/api/history/' + id, { method: 'DELETE' });
+          loadHistory();
+        } catch (e) {
+          console.error(e);
+        }
+      });
+      list.appendChild(item);
+    }
+  } catch (e) {
+    console.error('history fail', e);
+  }
+}
+
+loadHistory();
+setInterval(loadHistory, 60000);
